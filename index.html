@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MD5 Analyzer VIP — Full Report</title>
+<style>
+  :root{
+    --bg:#071020; --card:#0f1b33; --glass: rgba(255,255,255,0.04);
+    --muted:#9fb8e6; --text:#e9f2ff; --accent:#7fffb2; --danger:#ff7b7b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial; background:linear-gradient(180deg,#041229,#07102a 40%); color:var(--text); padding:28px}
+  .wrap{max-width:1100px;margin:0 auto}
+  header{display:flex;gap:16px;align-items:center}
+  h1{margin:0;font-size:24px}
+  .subtitle{color:var(--muted);margin-top:6px;font-size:13px}
+  .card{margin-top:18px;background:var(--card);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 20px 50px rgba(2,8,20,0.6)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  input[type=text]{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:#071729;color:var(--text);width:360px;font-family:ui-monospace,monospace}
+  button{padding:10px 14px;border-radius:10px;border:0;background:#2b81ff;color:white;font-weight:700;cursor:pointer}
+  .row{display:grid;grid-template-columns:1fr 380px;gap:14px}
+  @media(max-width:980px){.row{grid-template-columns:1fr}}
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .kpi{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+  .kpi h3{margin:0;font-size:12px;color:var(--muted)}
+  .kpi p{margin:8px 0 0;font-weight:800;font-size:18px}
+  pre{background:#071a36;padding:12px;border-radius:8px;overflow:auto;border:1px solid rgba(255,255,255,0.03)}
+  .section{margin-top:14px}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .tag{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;font-weight:700}
+  .good{color:var(--accent)}
+  .bad{color:var(--danger)}
+  .mono{font-family:ui-monospace,monospace}
+  footer{margin-top:18px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🔮 MD5 Analyzer — VIP Report (25 mục)</h1>
+      <div class="subtitle">Nhập MD5 (32 hex). Báo cáo chi tiết: Tài/Xỉu/Chẵn-Lẻ, 3 số, mô phỏng, histogram, entropy, confidence, pattern, risk, gợi ý...</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="controls">
+      <input id="md5" placeholder="Nhập MD5 (vd: 5d41402abc4b2a76b9719d911017c592)" spellcheck="false" />
+      <button id="go">Phân tích</button>
+      <button id="compareBtn">So sánh 2 MD5</button>
+    </div>
+
+    <div class="section kpi-grid" id="kpis">
+      <div class="kpi"><h3>Kết quả hiện tại</h3><p id="kpi_current">—</p></div>
+      <div class="kpi"><h3>Vị (3 số)</h3><p id="kpi_three">—</p></div>
+      <div class="kpi"><h3>Top 3 totals</h3><p id="kpi_top3">—</p></div>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <div>
+        <div class="card" style="padding:12px">
+          <h3 style="margin:0">📈 Thống kê mô phỏng</h3>
+          <div class="tags" id="simTags">
+            <span class="tag">Mẫu: —</span>
+          </div>
+          <pre id="simReport" class="mono">Chưa có dữ liệu. Nhập MD5 và bấm Phân tích.</pre>
+        </div>
+
+        <div class="section card" style="margin-top:12px">
+          <h3>📊 Biểu đồ (ASCII) — Tần suất totals 3..18</h3>
+          <pre id="ascii" class="mono" style="height:140px">—</pre>
+        </div>
+
+        <div class="section card" style="margin-top:12px">
+          <h3>🔍 Phân tích nâng cao & Gợi ý</h3>
+          <pre id="advanced" class="mono">—</pre>
+        </div>
+
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>🏷 Thống kê nhanh</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <div class="kpi"><h3>Tỷ lệ Tài / Xỉu</h3><p id="pct_tx">—</p></div>
+            <div class="kpi"><h3>Tỷ lệ Chẵn / Lẻ</h3><p id="pct_eo">—</p></div>
+            <div class="kpi"><h3>Entropy</h3><p id="entropy">—</p></div>
+            <div class="kpi"><h3>Confidence</h3><p id="confidence">—</p></div>
+            <div class="kpi"><h3>Risk Index</h3><p id="risk">—</p></div>
+            <div class="kpi"><h3>Lucky Number</h3><p id="lucky">—</p></div>
+          </div>
+        </div>
+
+        <div class="card section" style="margin-top:12px">
+          <h3>ℹ️ Thông tin MD5</h3>
+          <pre id="md5info" class="mono">—</pre>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="section" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <button id="exportTxt">Xuất báo cáo (Copy)</button>
+      <button id="copyThree">Sao chép 3 số</button>
+      <button id="copyTop">Sao chép Top3</button>
+    </div>
+  </div>
+
+  <footer>Chú ý: hệ thống dùng mô phỏng deterministic (seed từ MD5) + feature extraction; không phải giải mã MD5. Theo yêu cầu: Tài = tổng &gt; 11, Xỉu = tổng &lt; 11, tổng = 11 được xử lý đặc biệt.</footer>
+</div>
+
+<script>
+/* ========== Utilities & Deterministic PRNG ========== */
+// simple xorshift32 seeded from MD5-derived integer
+function seedFromMd5(md5){
+  // take first 8 hex chars -> 32-bit integer
+  const v = parseInt(md5.slice(0,8),16) >>> 0;
+  return v || 1;
+}
+function Xorshift32(seed){
+  let x = seed >>> 0;
+  return function(){
+    x ^= x << 13; x >>>= 0;
+    x ^= x >>> 17; x >>>= 0;
+    x ^= x << 5; x >>>= 0;
+    return x >>> 0;
+  }
+}
+function randBetween(rng, a, b){ // inclusive
+  const r = rng() / 0xFFFFFFFF;
+  return Math.floor(r * (b - a + 1)) + a;
+}
+function clamp(n, a, b){ return n < a ? a : n > b ? b : n; }
+function mean(arr){ if(!arr.length) return 0; return arr.reduce((s,x)=>s+x,0)/arr.length; }
+function stddev(arr){ if(!arr.length) return 0; const m = mean(arr); return Math.sqrt(arr.reduce((s,x)=>s+(x-m)*(x-m),0)/arr.length); }
+function hexToInt(c){ return parseInt(c,16); }
+function hexToDice(c){ return (hexToInt(c) % 6) + 1; } // 1..6
+function totalFromChars(chars){ return (chars.reduce((s,ch)=>s+hexToInt(ch),0) % 16) + 3; } // 3..18
+function entropyBits(str){
+  const cnt={}; for(const c of str) cnt[c]=(cnt[c]||0)+1;
+  const n=str.length;
+  let H=0;
+  for(const v of Object.values(cnt)){
+    const p=v/n;
+    H -= p*Math.log2(p);
+  }
+  return H;
+}
+
+/* ========== Core deterministic feature extraction ========== */
+function deterministicTotals(md5){
+  const totals = [];
+  // some index combos like earlier
+  const idxSets = [[0,1,2],[29,30,31],[14,15,16],[0,15,31],[0,10,30],[5,15,25],[0,11,22],[9,19,29]];
+  idxSets.forEach(set => {
+    totals.push(set.reduce((s,i)=>s+hexToDice(md5[i]),0));
+  });
+  // rotations
+  for(let k=1;k<=5;k++){
+    const r = md5.slice(k) + md5.slice(0,k);
+    totals.push(...[0,1,2].map(i => hexToDice(r[i]) + hexToDice(r[i+1]) + hexToDice(r[i+2])));
+  }
+  // sum ranges
+  totals.push(totalFromChars(md5.slice(0,4).split('')));
+  totals.push(totalFromChars(md5.slice(14,18).split('')));
+  totals.push(totalFromChars(md5.slice(28,32).split('')));
+  // polynomial
+  let poly=0; for(let i=0;i<md5.length;i++) poly += (i+1)*hexToInt(md5[i]);
+  totals.push((poly % 16) + 3);
+  // entropy mapping
+  totals.push(((Math.floor(entropyBits(md5)*10) % 16) + 3));
+  return totals;
+}
+
+/* ========== Simulation using seeded RNG ========== */
+function simulateFromSeed(md5, runs=2000){
+  const seed = seedFromMd5(md5);
+  const rngFn = Xorshift32(seed);
+  const totals = [];
+  const triplesCount = {total:0}; // count triples occurrences
+  const sequenceLabels = []; // 'T' 'X' 'E' for edge 11
+  for(let i=0;i<runs;i++){
+    // generate 3 dice using RNG (1..6)
+    const d1 = randBetween(rngFn,1,6);
+    const d2 = randBetween(rngFn,1,6);
+    const d3 = randBetween(rngFn,1,6);
+    totals.push(d1 + d2 + d3);
+    if(d1===d2 && d2===d3) triplesCount.total++;
+    // label: T if >11, X if <11, E if ==11
+    const sumv = d1+d2+d3;
+    if(sumv>11) sequenceLabels.push('T');
+    else if(sumv<11) sequenceLabels.push('X');
+    else sequenceLabels.push('E');
+  }
+  return {totals, triplesCount, sequenceLabels};
+}
+
+/* ========== Pattern detection: find common substrings in label sequence ========== */
+function detectPatterns(labels, maxLen=6){
+  const s = labels.join('');
+  const counts = {};
+  for(let L=2; L<=maxLen; L++){
+    for(let i=0;i+L<=s.length;i++){
+      const sub = s.slice(i,i+L);
+      counts[sub] = (counts[sub]||0) + 1;
+    }
+  }
+  // filter frequent patterns
+  const arr = Object.entries(counts).filter(([pat,c]) => c>=3).sort((a,b)=>b[1]-a[1]);
+  return arr.slice(0,6).map(([pat,c])=>({pattern:pat, count:c}));
+}
+
+/* ========== ASCII histogram for totals 3..18 ========== */
+function asciiHistogram(freqObj, width=40){
+  const lines = [];
+  const counts = [];
+  for(let t=3;t<=18;t++) counts.push(freqObj[t]||0);
+  const maxc = Math.max(...counts,1);
+  for(let i=0;i<counts.length;i++){
+    const t = i+3;
+    const c = counts[i];
+    const bar = '█'.repeat(Math.round((c/maxc)*width));
+    lines.push(`${String(t).padStart(2,' ')}: ${bar} ${c}`);
+  }
+  return lines.join('\n');
+}
+
+/* ========== Main report builder ========== */
+function buildReport(md5){
+  // basic validation
+  if(!/^[0-9a-f]{32}$/i.test(md5)) {
+    return {error:'Mã MD5 không hợp lệ. Phải 32 ký tự hex (0-9 a-f).'};
+  }
+  md5 = md5.toLowerCase();
+
+  // deterministic totals and current result (3 first chars)
+  const detTotals = deterministicTotals(md5);
+  const curTotal = hexToDice(md5[0]) + hexToDice(md5[1]) + hexToDice(md5[2]);
+  const curLabel = curTotal > 11 ? 'Tài' : curTotal < 11 ? 'Xỉu' : 'Cạnh(11)'; // per user rule
+
+  // determine "Vị" 3 numbers: per rule - if Xỉu -> 3 numbers 4..10 divisible? earlier rules varied.
+  // We'll follow: if Xỉu (total<11): choose 3 deterministic numbers from md5 mapped into 4..10
+  // if Tài (total>11): choose 3 deterministic numbers into 11..17
+  const seed = seedFromMd5(md5);
+  const rng = Xorshift32(seed ^ 0x9e3779b9);
+  function detPick(rangeMin, rangeMax){
+    const a = randBetween(rng, rangeMin, rangeMax);
+    return a;
+  }
+  let threeNumbers = [];
+  if(curTotal < 11){
+    // Xỉu: 3 numbers 4..10
+    threeNumbers = [detPick(4,10), detPick(4,10), detPick(4,10)];
+  } else if(curTotal > 11){
+    // Tài: 11..17
+    threeNumbers = [detPick(11,17), detPick(11,17), detPick(11,17)];
+  } else {
+    // exactly 11: choose mixed 8..13
+    threeNumbers = [detPick(8,13), detPick(8,13), detPick(8,13)];
+  }
+  threeNumbers.sort((a,b)=>a-b);
+
+  // Simulation
+  const sims = simulateFromSeed(md5, 2000);
+  const totals = sims.totals;
+  const freq = {};
+  totals.forEach(t=> freq[t] = (freq[t]||0)+1);
+
+  // Top3 totals
+  const top3 = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>Number(x[0]));
+
+  // percentage Tài/Xỉu/Edge(11)
+  const counts = {T:0,X:0,E:0};
+  sims.sequenceLabels.forEach(l=>counts[l]++);
+  const pctT = (counts.T / sims.sequenceLabels.length)*100;
+  const pctX = (counts.X / sims.sequenceLabels.length)*100;
+  const pctE = (counts.E / sims.sequenceLabels.length)*100;
+
+  // chẵn/lẻ percent
+  const evenCount = totals.filter(t=>t%2===0).length;
+  const oddCount = totals.length - evenCount;
+  const pctEven = (evenCount/totals.length)*100;
+  const pctOdd = (oddCount/totals.length)*100;
+
+  // mean / std
+  const meanVal = mean(totals);
+  const stdVal = stddev(totals);
+
+  // entropy of md5
+  const ent = entropyBits(md5);
+
+  // confidence score: abs diff between pctT and pctX
+  const conf = Math.abs(pctT - pctX); // 0..100
+  let confLabel = conf >= 25 ? 'Cao' : conf >= 12 ? 'Trung bình' : 'Thấp';
+
+  // risk index: map std to 0..100
+  // std max possible ~? for 3..18 we approximate max std ~4.6; scale
+  const risk = clamp((stdVal / 5.0) * 100, 0, 100).toFixed(1);
+  let riskLabel = risk > 60 ? 'Cao' : risk > 30 ? 'Trung bình' : 'Thấp';
+
+  // chance of triple (bão) from simulation
+  const tripleCount = sims.triplesCount.total;
+  const triplePct = (tripleCount / totals.length) * 100;
+
+  // pattern detection
+  const patterns = detectPatterns(sims.sequenceLabels, 6);
+
+  // hot number (if current total in top3)
+  const isHot = top3.includes(curTotal);
+
+  // "Lucky number" deterministic from md5: take chars 4..6, map to 3..18
+  const lucky = totalFromChars(md5.slice(4,7).split(''));
+
+  // cycle detection simple: find most common distance between occurrences of top1
+  let cycleHint = 'Không rõ chu kỳ';
+  if(top3.length){
+    const top1 = top3[0];
+    const positions = [];
+    totals.forEach((t,i)=>{ if(t===top1) positions.push(i); });
+    if(positions.length>=3){
+      const diffs = [];
+      for(let i=1;i<positions.length;i++) diffs.push(positions[i]-positions[i-1]);
+      // most common diff
+      const diffCounts = {};
+      diffs.forEach(d=>diffCounts[d]=(diffCounts[d]||0)+1);
+      const best = Object.entries(diffCounts).sort((a,b)=>b[1]-a[1])[0];
+      if(best) cycleHint = `Top ${top1} xuất hiện trung bình mỗi ${Math.round(Number(best[0]))} lượt (quan sát)`;
+    }
+  }
+
+  // next-turn hint (very simple): pick the higher of T or X
+  const nextHint = pctT > pctX ? 'Dự đoán nghiêng về Tài' : pctX > pctT ? 'Dự đoán nghiêng về Xỉu' : 'Không rõ xu hướng';
+
+  // risk/gamble suggestion
+  let suggestion = '';
+  if(conf >= 25){ // confident
+    if(pctT > pctX) suggestion = `Nếu chơi: Ưu tiên Tài. (Confidence ${conf.toFixed(1)}%)`;
+    else suggestion = `Nếu chơi: Ưu tiên Xỉu. (Confidence ${conf.toFixed(1)}%)`;
+  } else {
+    suggestion = 'Không đủ độ tin cậy — nên giữ/không đánh lớn.';
+  }
+
+  // assemble ascii histogram
+  const ascii = asciiHistogram(freq, 30);
+
+  // build advanced text
+  const advLines = [];
+  advLines.push(`🌐 Xu hướng dựa trên mô phỏng: Tài ${pctT.toFixed(2)}% | Xỉu ${pctX.toFixed(2)}% | Edge(11) ${pctE.toFixed(2)}%`);
+  advLines.push(`⚖️ Chẵn ${pctEven.toFixed(2)}% | Lẻ ${pctOdd.toFixed(2)}%`);
+  advLines.push(`📊 Trung bình: ${meanVal.toFixed(2)} | Độ lệch chuẩn: ${stdVal.toFixed(2)} | Entropy MD5: ${ent.toFixed(3)} bits`);
+  advLines.push(`🔥 Top3 totals: ${top3.join(', ')} | Số mẫu: ${totals.length}`);
+  advLines.push(`🌪️ Khả năng Bão (triple): ${triplePct.toFixed(3)}% (${tripleCount} lần trong ${totals.length})`);
+  advLines.push(`🎯 Confidence score: ${conf.toFixed(2)}% (${confLabel})`);
+  advLines.push(`⚠️ Risk index: ${risk}% (${riskLabel})`);
+  advLines.push(`🍀 Lucky number (deterministic): ${lucky}`);
+  if(patterns.length) {
+    advLines.push(`🔁 Mẫu lặp (thường gặp): ${patterns.map(p=>`${p.pattern}×${p.count}`).join(' ; ')}`);
+  } else advLines.push(`🔁 Mẫu lặp (thường gặp): Không rõ`);
+  advLines.push(`⏱️ Chu kỳ gợi ý: ${cycleHint}`);
+  advLines.push(`🧠 Dự đoán ván tiếp theo: ${nextHint}`);
+  advLines.push(`💡 Gợi ý: ${suggestion}`);
+  advLines.push(`🔥 Số nóng: ${isHot ? `${curTotal} (nằm trong Top3)` : `${curTotal} (không phải Top3)`}`);
+
+  // produce small "report" text for copy/export
+  const reportLines = [];
+  reportLines.push(`MD5: ${md5}`);
+  reportLines.push(`Kết quả hiện tại: ${curLabel} (${curTotal})`);
+  reportLines.push(`Vị (3 số): ${threeNumbers.join(' 🔥 ')}`);
+  reportLines.push(`Top 3 totals: ${top3.join(', ')}`);
+  reportLines.push(...advLines);
+
+  return {
+    md5, curTotal, curLabel, threeNumbers, top3, pctT, pctX, pctE,
+    pctEven, pctOdd, meanVal, stdVal, ent, conf, confLabel, risk, riskLabel, triplePct, ascii, advLines, reportText: reportLines.join('\n')
+  };
+}
+
+/* ========== UI wiring ========== */
+const el = id => document.getElementById(id);
+function showResult(res){
+  if(res.error){
+    el('simReport').textContent = res.error;
+    return;
+  }
+  el('kpi_current').textContent = `${res.curLabel} (${res.curTotal})`;
+  el('kpi_three').textContent = res.threeNumbers.join(' 🔥 ');
+  el('kpi_top3').textContent = res.top3.join(', ');
+  el('simReport').textContent = res.reportText;
+  el('ascii').textContent = res.ascii;
+  el('kpi_count') && (el('kpi_count').textContent = '—');
+  // stats
+  el('pct_tx').textContent = `Tài ${res.pctT.toFixed(2)}% | Xỉu ${res.pctX.toFixed(2)}% | Edge 11 ${res.pctE.toFixed(2)}%`;
+  el('pct_eo').textContent = `Chẵn ${res.pctEven.toFixed(2)}% | Lẻ ${res.pctOdd.toFixed(2)}%`;
+  el('entropy').textContent = `${res.ent.toFixed(3)} bits`;
+  el('confidence').textContent = `${Math.abs(res.pctT - res.pctX).toFixed(2)}% (${res.confLabel})`;
+  el('risk').textContent = `${res.risk}% (${res.riskLabel})`;
+  el('lucky').textContent = `${res.lucky}`;
+  el('md5info').textContent = `MD5: ${res.md5}\nKết quả hiện: ${res.curLabel} (${res.curTotal})\nVị: ${res.threeNumbers.join(', ')}\nTop3: ${res.top3.join(', ')}\n(Chi tiết xem phần báo cáo)`;
+  el('advanced').textContent = res.advLines.join('\n');
+  // sim tags
+  el('simTags').innerHTML = `<span class="tag">Mẫu (ví dụ): ${res.pctT.toFixed(1)}% Tài</span><span class="tag">Trung bình ${res.meanVal.toFixed(2)}</span><span class="tag">Std ${res.stdVal.toFixed(2)}</span>`;
+}
+
+// event handlers
+document.getElementById('go').addEventListener('click', ()=>{
+  const md5 = el('md5').value.trim().toLowerCase();
+  const out = buildReport(md8Safe(md5));
+  if(out.error){
+    el('simReport').textContent = out.error;
+    return;
+  }
+  showResult(out);
+});
+
+// helper: ensure md5 string padded/truncated safely
+function md8Safe(s){
+  if(!s) return '';
+  s = s.trim().toLowerCase();
+  // if user pasted something like a phrase, convert to md5? Not doing hashing here — require 32 hex.
+  return s;
+}
+
+document.getElementById('copyThree').addEventListener('click', ()=>{
+  const txt = el('kpi_three').textContent;
+  navigator.clipboard?.writeText(txt).then(()=>alert('Đã sao chép 3 số: ' + txt), ()=>alert('Không thể sao chép'));
+});
+document.getElementById('copyTop').addEventListener('click', ()=>{
+  const txt = el('kpi_top3').textContent;
+  navigator.clipboard?.writeText(txt).then(()=>alert('Đã sao chép Top3: ' + txt), ()=>alert('Không thể sao chép'));
+});
+document.getElementById('exportTxt').addEventListener('click', ()=>{
+  const txt = el('simReport').textContent;
+  navigator.clipboard?.writeText(txt).then(()=>alert('Báo cáo đã copy vào clipboard'), ()=>alert('Không thể copy báo cáo'));
+});
+
+/* ========== Comparison feature (2 MD5) ========== */
+document.getElementById('compareBtn').addEventListener('click', ()=>{
+  const a = prompt('MD5 thứ nhất (1):');
+  if(!a) return;
+  const b = prompt('MD5 thứ hai (2):');
+  if(!b) return;
+  const r1 = buildReport(md8Safe(a.toLowerCase()));
+  const r2 = buildReport(md8Safe(b.toLowerCase()));
+  if(r1.error || r2.error){ alert('Một trong hai MD5 không hợp lệ'); return; }
+  // compare pctT
+  const s = [
+    `So sánh MD5: \n1) ${r1.md5}\n   Tài ${r1.pctT.toFixed(2)}% | Xỉu ${r1.pctX.toFixed(2)}% | Conf ${Math.abs(r1.pctT-r1.pctX).toFixed(2)}%`,
+    `2) ${r2.md5}\n   Tài ${r2.pctT.toFixed(2)}% | Xỉu ${r2.pctX.toFixed(2)}% | Conf ${Math.abs(r2.pctT-r2.pctX).toFixed(2)}%`
+  ].join('\n\n');
+  alert(s);
+});
+
+</script>
+</body>
+</html>
